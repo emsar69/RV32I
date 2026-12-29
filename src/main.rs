@@ -1,7 +1,26 @@
-/*
-This is essentially the first commit. (Also my first rust project)
-I wanted to include this so commit history has full trace of what I've did. :)
-*/
+use crate::{cpu::Cpu, memory::Memory, registers::Registers};
+
+mod cpu;
+mod memory;
+mod registers;
+
+pub struct RISCV {
+    pub registers : Registers,
+    pub memory : Memory,
+}
+
 fn main() {
-    println!("Hi lol");
+    let state = RISCV {
+        registers: Registers::new(),
+        memory: Memory::new(1024*1024*128),
+    };
+
+    let mut cpu: Cpu = Cpu::new(state);
+
+    loop {
+        cpu.fetch();
+        cpu.decode();
+        cpu.execute();
+        break; // temporary
+    }
 }
