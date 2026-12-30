@@ -55,6 +55,14 @@ pub enum DecodedInst {
     Csrrwi(ITypeFields),
     Csrrsi(ITypeFields),
     Csrrci(ITypeFields),
+
+    Ecall(),
+    Ebreak(),
+    Wfi(),
+    Uret(),
+    Sret(),
+    Mret(),
+    Sfencevma(RTypeFields),
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -96,7 +104,8 @@ pub fn decode_op(inst : u32) -> Result<DecodedInst, DecodeFault> { // Add, Sub, 
     }
 }
 
-// Csr's are I-type.
+// Csr's & e* & *ret are I-type.
+// sfence.vma is R-type
 pub fn decode_system(inst : u32) -> Result<DecodedInst, DecodeFault> {
     let rd = (inst & constants::RD_MASK) as u8;
     let rs1 = (inst & constants::RS1_I) as u8;
@@ -112,6 +121,31 @@ pub fn decode_system(inst : u32) -> Result<DecodedInst, DecodeFault> {
         constants::funct3::CSRRWI => Ok(DecodedInst::Csrrwi(fields)),
         constants::funct3::CSRRSI => Ok(DecodedInst::Csrrsi(fields)),
         constants::funct3::CSRRCI => Ok(DecodedInst::Csrrci(fields)),
+
+        //TODO: holy shit I hate this bruh change this as soon as possible (I'm talking to myself not to an ai)
+        0 => {
+            let rs2 = (imm & 0x1F) as u8;
+            let funct7 = (imm >> 7) as u8;
+            match (imm >> 5) & 1 {
+                0 => match rs2 {
+                    constants::funct3::ECALL => Ok(DecodedInst::Ecall()),
+                    constants::funct3::EBREAK => Ok(DecodedInst::Ebreak()),
+                    constants::funct3::WFI => Ok(DecodedInst::Wfi()),
+                    constants::funct3::XRET => match funct7 {
+                        constants::funct7::URET => Ok(DecodedInst::Uret()),
+                        constants::funct7::SRET => Ok(DecodedInst::Sret()),
+                        constants::funct7::MRET => Ok(DecodedInst::Mret()),
+
+                        _ => Err(DecodeFault::InvalidInstruction),
+                    }
+
+                    _ => Err(DecodeFault::InvalidInstruction),
+                },
+                1 => Ok(DecodedInst::Sfencevma(RTypeFields {rd, rs1, rs2})),
+
+                _ => Err(DecodeFault::InvalidInstruction),
+            }
+        }
 
         _ => Err(DecodeFault::InvalidInstruction),
     }

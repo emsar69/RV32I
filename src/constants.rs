@@ -28,6 +28,11 @@ pub mod funct3 {
     pub const CSRRSI : u8 = 0b110;
     pub const CSRRCI : u8 = 0b111;
 
+    pub const ECALL : u8 = 0b000;
+    pub const EBREAK : u8 = 0b001;
+    pub const XRET : u8 = 0b010;
+    pub const WFI : u8 = 0b101;
+
     /* R-type */
     pub const ADDSUB : u8 = 0b000;
     pub const SLL : u8 = 0b001;
@@ -45,6 +50,11 @@ pub mod funct7 {
     pub const SUB : u8 = 0b0100000;
     pub const SRL : u8 = 0b0000000;
     pub const SRA : u8 = 0b0100000;
+
+    ///////////////////////////////
+    pub const URET : u8 = 0b00000;
+    pub const SRET : u8 = 0b00010;
+    pub const MRET : u8 = 0b00110;
 }
 
 pub const OPCODE_MASK : u32 = 0b11111_11;
