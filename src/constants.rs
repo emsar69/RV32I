@@ -1,0 +1,58 @@
+pub mod op {
+    /* Groups */
+    pub const IMM : u8 = 0b0010011; // Addi, Slti, ...
+    pub const OP : u8 = 0b0110011; // Add, Sub, ... (I'm kinda concerned to call this OP but the group itself is called OP)
+
+    /* Singular */
+    pub const LUI : u8 = 0b0110111;
+    pub const AUIPC : u8 = 0b0010111;
+}
+
+pub mod funct3 {
+    /* I-type */
+    pub const ADDI : u8 = 0b000;
+    pub const SLLI : u8 = 0b001;
+    pub const SLTI : u8 = 0b010;
+    pub const SLTIU : u8 = 0b011;
+    pub const XORI : u8 = 0b100;
+    pub const SRXI : u8 = 0b101; // srli + srai both have same funct3.
+    pub const ORI : u8 = 0b110;
+    pub const ANDI : u8 = 0b111;
+
+    /* R-type */
+    pub const ADDSUB : u8 = 0b000;
+    pub const SLL : u8 = 0b001;
+    pub const SLT : u8 = 0b010;
+    pub const SLTU : u8 = 0b011;
+    pub const XOR : u8 = 0b100;
+    pub const SRX : u8 = 0b101; // srl + sra
+    pub const OR : u8 = 0b110;
+    pub const AND : u8 = 0b111;
+}
+
+pub mod funct7 {
+    /* R-type */
+    pub const ADD : u8 = 0b0000000;
+    pub const SUB : u8 = 0b0100000;
+    pub const SRL : u8 = 0b0000000;
+    pub const SRA : u8 = 0b0100000;
+}
+
+pub const OPCODE_MASK : u32 = 0b11111_11;
+pub const RD_MASK : u32 = 0b11111_00000_00;
+
+pub const IMM_U : u32 = 0b11111111111111111111_000000000000; // immediate mask for U-type
+//pub const IMM_I : u32 = 0b111111111111_00000000000000000000; // immediate mask for I-type
+
+pub const FUNCT3_I : u32 = 0b111_000000000000; // funct3 mask for I-type
+pub const FUNCT3_R : u32 = 0b111_000000000000; // funct3 mask for R-type
+
+pub const RS1_I : u32 = 0b11111_000000000000000; // rs1 mask for I-type
+pub const RS1_R : u32 = 0b11111_000000000000000; // rs1 mask for R-type
+
+// I'm aware of duplications, yet still doing it because it's way more clear.
+
+
+pub const RS2_R : u32 = 0b11111_00000000000000000000;
+
+pub const FUNCT7_R : u32 = 0b1111111_0000000000000000000000000;

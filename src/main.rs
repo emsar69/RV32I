@@ -3,6 +3,7 @@ use crate::{cpu::Cpu, memory::Memory, registers::Registers};
 mod cpu;
 mod memory;
 mod registers;
+mod constants;
 
 pub struct RISCV {
     pub registers : Registers,

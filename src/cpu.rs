@@ -1,4 +1,5 @@
 use crate::RISCV;
+mod decoder;
 
 pub struct Cpu {
     pub state : RISCV,
@@ -14,7 +15,7 @@ impl Cpu {
     }
 
     pub fn decode(&mut self) {
-
+        let inst = decoder::decode(self.state.registers.ir).unwrap();
     }
 
     pub fn execute(&mut self) {

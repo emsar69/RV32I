@@ -1,0 +1,135 @@
+// https://msyksphinz-self.github.io/riscv-isadoc/html/rvi.html
+
+use crate::constants;
+
+pub struct UTypeFields {
+    rd: u8,
+    imm: u32,
+}
+
+pub struct ITypeFields {
+    rd: u8,
+    rs1: u8,
+    //funct3: u8,
+    //functs are removed because instruction enum already holds it. Same with next structs, won't @ it again.
+    imm : u32, // actually 12 bits which u16 can hold but u32 for compatibility
+}
+
+pub struct RTypeFields {
+    rd: u8,
+    rs1: u8,
+    rs2: u8,
+}
+
+pub enum DecodedInst {
+    Lui(UTypeFields),
+    Auipc(UTypeFields),
+
+    Addi(ITypeFields),
+    Slli(ITypeFields),
+    Slti(ITypeFields),
+    Sltiu(ITypeFields),
+    Xori(ITypeFields),
+    Srli(ITypeFields),
+    Srai(ITypeFields),
+    Ori(ITypeFields),
+    Andi(ITypeFields),
+
+    Add(RTypeFields),
+    Sll(RTypeFields),
+    Slt(RTypeFields),
+    Sltu(RTypeFields),
+    Xor(RTypeFields),
+    Srl(RTypeFields),
+    Sra(RTypeFields),
+    Or(RTypeFields),
+    And(RTypeFields),
+    Sub(RTypeFields),
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum DecodeFault {
+    InvalidInstruction
+}
+
+// opcode = 0b0110011 , uses R-type
+pub fn decode_op(inst : u32) -> Result<DecodedInst, DecodeFault> { // Add, Sub, ...
+    let rd = (inst & constants::RD_MASK) as u8;
+    let rs1 = (inst & constants::RS1_R) as u8;
+    let rs2 = (inst & constants::RS2_R) as u8;
+    let funct3 = (inst & constants::FUNCT3_R) as u8;
+    let funct7 = (inst & constants::FUNCT7_R) as u8;
+    
+    let fields = RTypeFields {rd, rs1, rs2};
+
+    match funct3 {
+        constants::funct3::SLL => Ok(DecodedInst::Sll(fields)),
+        constants::funct3::SLT => Ok(DecodedInst::Slt(fields)),
+        constants::funct3::SLTU => Ok(DecodedInst::Sltu(fields)),
+        constants::funct3::XOR => Ok(DecodedInst::Xor(fields)),
+        constants::funct3::OR => Ok(DecodedInst::Or(fields)),
+        constants::funct3::AND => Ok(DecodedInst::And(fields)),
+
+        constants::funct3::SRX => match funct7 {
+            constants::funct7::SRL => Ok(DecodedInst::Srl(fields)),
+            constants::funct7::SRA => Ok(DecodedInst::Sra(fields)),
+            _ => Err(DecodeFault::InvalidInstruction),
+        }
+
+        constants::funct3::ADDSUB => match funct7 {
+            constants::funct7::ADD => Ok(DecodedInst::Add(fields)),
+            constants::funct7::SUB => Ok(DecodedInst::Sub(fields)),
+            _ => Err(DecodeFault::InvalidInstruction),
+        }
+
+        _ => Err(DecodeFault::InvalidInstruction),
+    }
+}
+
+// opcode = 0b0010011, uses I-type
+pub fn decode_imm(inst : u32) -> Result<DecodedInst, DecodeFault> { // Addi, Slti, ...
+    let rd = (inst & constants::RD_MASK) as u8;
+    let rs1 = (inst & constants::RS1_I) as u8;
+    let imm = (inst as i32 >> 20) as u32;
+    let funct3 = (inst & constants::FUNCT3_I) as u8;
+
+    let i_fields = ITypeFields{rd, rs1, imm};
+
+    match funct3 {
+        constants::funct3::ADDI => Ok(DecodedInst::Addi(i_fields)),
+        constants::funct3::SLLI => Ok(DecodedInst::Slli(i_fields)),
+        constants::funct3::SLTI => Ok(DecodedInst::Slti(i_fields)),
+        constants::funct3::SLTIU => Ok(DecodedInst::Sltiu(i_fields)),
+        constants::funct3::XORI => Ok(DecodedInst::Xori(i_fields)),
+        constants::funct3::ORI => Ok(DecodedInst::Ori(i_fields)),
+        constants::funct3::ANDI => Ok(DecodedInst::Andi(i_fields)),
+
+        constants::funct3::SRXI => { // srli + srai
+            let u5 = ((inst >> 27) & 0x1F) as u8; // upper 5 bits of inst
+            match u5 {
+                0x0 => Ok(DecodedInst::Srli(i_fields)),
+                0x10 => Ok(DecodedInst::Srai(i_fields)),
+                _ => Err(DecodeFault::InvalidInstruction),
+            }
+        },
+
+        _ => Err(DecodeFault::InvalidInstruction),
+    }
+}
+
+pub fn decode(inst : u32) -> Result<DecodedInst, DecodeFault> {
+    let opcode = (inst & constants::OPCODE_MASK) as u8;
+    let rd = (inst & constants::RD_MASK) as u8;
+
+    let u_fields = UTypeFields { rd, imm: inst & constants::IMM_U }; // think abt signext
+
+    match opcode {
+        constants::op::LUI => Ok(DecodedInst::Lui(u_fields)),
+        constants::op::AUIPC => Ok(DecodedInst::Auipc(u_fields)),
+
+        constants::op::OP => decode_op(inst),
+        constants::op::IMM => decode_imm(inst),
+
+        _ => Err(DecodeFault::InvalidInstruction)
+    }
+}
