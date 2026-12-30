@@ -2,6 +2,7 @@ pub mod op {
     /* Groups */
     pub const IMM : u8 = 0b0010011; // Addi, Slti, ...
     pub const OP : u8 = 0b0110011; // Add, Sub, ... (I'm kinda concerned to call this OP but the group itself is called OP)
+    pub const FENCE : u8 = 0b0001111; // Kinda special, may not be even group so nvm
 
     /* Singular */
     pub const LUI : u8 = 0b0110111;
@@ -51,7 +52,6 @@ pub const RS1_I : u32 = 0b11111_000000000000000; // rs1 mask for I-type
 pub const RS1_R : u32 = 0b11111_000000000000000; // rs1 mask for R-type
 
 // I'm aware of duplications, yet still doing it because it's way more clear.
-
 
 pub const RS2_R : u32 = 0b11111_00000000000000000000;
 

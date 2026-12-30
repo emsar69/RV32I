@@ -45,6 +45,9 @@ pub enum DecodedInst {
     Or(RTypeFields),
     And(RTypeFields),
     Sub(RTypeFields),
+
+    Fence{predsucc: u8},
+    Fencei(),
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -82,6 +85,17 @@ pub fn decode_op(inst : u32) -> Result<DecodedInst, DecodeFault> { // Add, Sub, 
             _ => Err(DecodeFault::InvalidInstruction),
         }
 
+        _ => Err(DecodeFault::InvalidInstruction),
+    }
+}
+
+// R-type alike
+pub fn decode_fence(inst : u32) -> Result<DecodedInst, DecodeFault> {
+    let func3 = (inst & constants::FUNCT3_R) as u8;
+
+    match func3 {
+        0 => Ok(DecodedInst::Fence { predsucc: ((inst >> 20) & 0xFF) as u8 }),
+        1 => Ok(DecodedInst::Fencei()),
         _ => Err(DecodeFault::InvalidInstruction),
     }
 }
@@ -129,6 +143,7 @@ pub fn decode(inst : u32) -> Result<DecodedInst, DecodeFault> {
 
         constants::op::OP => decode_op(inst),
         constants::op::IMM => decode_imm(inst),
+        constants::op::FENCE => decode_fence(inst),
 
         _ => Err(DecodeFault::InvalidInstruction)
     }
