@@ -3,6 +3,7 @@ pub mod op {
     pub const IMM : u8 = 0b0010011; // Addi, Slti, ...
     pub const OP : u8 = 0b0110011; // Add, Sub, ... (I'm kinda concerned to call this OP but the group itself is called OP)
     pub const FENCE : u8 = 0b0001111; // Kinda special, may not be even group so nvm
+    pub const SYSTEM : u8 = 0b1110011;
 
     /* Singular */
     pub const LUI : u8 = 0b0110111;
@@ -19,6 +20,13 @@ pub mod funct3 {
     pub const SRXI : u8 = 0b101; // srli + srai both have same funct3.
     pub const ORI : u8 = 0b110;
     pub const ANDI : u8 = 0b111;
+
+    pub const CSRRW : u8 = 0b001;
+    pub const CSRRS : u8 = 0b010;
+    pub const CSRRC : u8 = 0b011;
+    pub const CSRRWI : u8 = 0b101;
+    pub const CSRRSI : u8 = 0b110;
+    pub const CSRRCI : u8 = 0b111;
 
     /* R-type */
     pub const ADDSUB : u8 = 0b000;

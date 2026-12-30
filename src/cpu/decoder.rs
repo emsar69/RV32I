@@ -48,6 +48,13 @@ pub enum DecodedInst {
 
     Fence{predsucc: u8},
     Fencei(),
+
+    Csrrw(ITypeFields),
+    Csrrs(ITypeFields),
+    Csrrc(ITypeFields),
+    Csrrwi(ITypeFields),
+    Csrrsi(ITypeFields),
+    Csrrci(ITypeFields),
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -84,6 +91,27 @@ pub fn decode_op(inst : u32) -> Result<DecodedInst, DecodeFault> { // Add, Sub, 
             constants::funct7::SUB => Ok(DecodedInst::Sub(fields)),
             _ => Err(DecodeFault::InvalidInstruction),
         }
+
+        _ => Err(DecodeFault::InvalidInstruction),
+    }
+}
+
+// Csr's are I-type.
+pub fn decode_system(inst : u32) -> Result<DecodedInst, DecodeFault> {
+    let rd = (inst & constants::RD_MASK) as u8;
+    let rs1 = (inst & constants::RS1_I) as u8;
+    let imm = (inst as i32 >> 20) as u32; // CSR
+    let func3 = (inst & constants::FUNCT3_I) as u8;
+
+    let fields = ITypeFields{rd, rs1, imm};
+
+    match func3 {
+        constants::funct3::CSRRW => Ok(DecodedInst::Csrrw(fields)),
+        constants::funct3::CSRRS => Ok(DecodedInst::Csrrs(fields)),
+        constants::funct3::CSRRC => Ok(DecodedInst::Csrrc(fields)),
+        constants::funct3::CSRRWI => Ok(DecodedInst::Csrrwi(fields)),
+        constants::funct3::CSRRSI => Ok(DecodedInst::Csrrsi(fields)),
+        constants::funct3::CSRRCI => Ok(DecodedInst::Csrrci(fields)),
 
         _ => Err(DecodeFault::InvalidInstruction),
     }
@@ -144,6 +172,7 @@ pub fn decode(inst : u32) -> Result<DecodedInst, DecodeFault> {
         constants::op::OP => decode_op(inst),
         constants::op::IMM => decode_imm(inst),
         constants::op::FENCE => decode_fence(inst),
+        constants::op::SYSTEM => decode_system(inst),
 
         _ => Err(DecodeFault::InvalidInstruction)
     }
