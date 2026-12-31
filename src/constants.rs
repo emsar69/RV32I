@@ -6,6 +6,7 @@ pub mod op {
     pub const SYSTEM : u8 = 0b1110011;
     pub const LOAD : u8 = 0b0000011;
     pub const STORE : u8 = 0b0100011;
+    pub const BRANCH : u8 = 0b1100011;
 
     /* Singular */
     pub const LUI : u8 = 0b0110111;
@@ -57,6 +58,14 @@ pub mod funct3 {
     pub const SB : u8 = 0b000;
     pub const SH : u8 = 0b001;
     pub const SW : u8 = 0b010;
+
+    /* B-type */
+    pub const BEQ : u8 = 0b000;
+    pub const BNE : u8 = 0b001;
+    pub const BLT : u8 = 0b100;
+    pub const BGE : u8 = 0b101;
+    pub const BLTU : u8 = 0b110;
+    pub const BGEU : u8 = 0b111;
 }
 
 pub mod funct7 {
@@ -83,19 +92,29 @@ pub const IMM_S2 : u32 = 0b1111111_0000000000000000000000000;
 pub const FUNCT3_I : u32 = 0b111_000000000000; // funct3 mask for I-type
 pub const FUNCT3_R : u32 = 0b111_000000000000; // funct3 mask for R-type
 pub const FUNCT3_S : u32 = 0b111_000000000000; // funct3 mask for S-type
+pub const FUNCT3_B : u32 = 0b111_000000000000; // funct3 mask for B-type
 
 pub const RS1_I : u32 = 0b11111_000000000000000; // rs1 mask for I-type
 pub const RS1_R : u32 = 0b11111_000000000000000; // rs1 mask for R-type
 pub const RS1_S : u32 = 0b11111_000000000000000; // rs1 mask for S-type
+pub const RS1_B : u32 = 0b11111_000000000000000; // rs1 mask for B-type
 
 // I'm aware of duplications, yet still doing it because it's way more clear.
+// TODO: ykwhat I'll remove unnecessary duplications when decoding is done.
+// because all RS1's and RS2's are in same pos for every type. Probably intentional by Risc-V team.
 
 pub const RS2_R : u32 = 0b11111_00000000000000000000;
 pub const RS2_S : u32 = 0b11111_00000000000000000000;
+pub const RS2_B : u32 = 0b11111_00000000000000000000;
 
 pub const OFFSET_J_19_12 : u32 = 0b11111111_000000000000;
 pub const OFFSET_J_10_1 : u32 = 0b1111111111_000000000000000000000;
 pub const OFFSET_J_20 : u32 = 0b1_0000000000000000000000000000000;
 pub const OFFSET_J_11 : u32 = 0b1_00000000000000000000;
+
+pub const OFFSET_B_4_1 : u32 = 0b1111_00000000;
+pub const OFFSET_B_10_5 : u32 = 0b111111_0000000000000000000000000;
+pub const OFFSET_B_12 : u32 = 0b1_0000000000000000000000000000000;
+pub const OFFSET_B_11 : u32 = 0b1_0000000;
 
 pub const FUNCT7_R : u32 = 0b1111111_0000000000000000000000000;

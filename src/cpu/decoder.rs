@@ -32,6 +32,12 @@ pub struct JTypeFields {
     offset: u32,
 }
 
+pub struct BTypeFields {
+    rs1: u8,
+    rs2: u8,
+    offset: u32,
+}
+
 pub enum DecodedInst {
     Lui(UTypeFields),
     Auipc(UTypeFields),
@@ -87,6 +93,13 @@ pub enum DecodedInst {
 
     Jal(JTypeFields),
     Jalr(ITypeFields),
+
+    Beq(BTypeFields),
+    Bne(BTypeFields),
+    Blt(BTypeFields),
+    Bge(BTypeFields),
+    Bltu(BTypeFields),
+    Bgeu(BTypeFields),
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -255,6 +268,31 @@ pub fn decode_load(inst : u32) -> Result<DecodedInst, DecodeFault> {
     }
 }
 
+pub fn decode_branch(inst : u32) -> Result<DecodedInst, DecodeFault> {
+    let rs1 = (inst & constants::RS1_B) as u8;
+    let rs2 = (inst & constants::RS2_B) as u8;
+    let offset =
+        (inst & constants::OFFSET_B_10_5) >> 20 |   // inst[30:25] = offset[10:5]
+        (inst & constants::OFFSET_B_4_1) >> 7 |     // inst[11:8] = offset[4:1]
+        (inst & constants::OFFSET_B_12) >> 19 |     // inst[31] = offset[12]
+        (inst & constants::OFFSET_B_11) << 4;       // inst[7] = offset[11]
+
+    let funct3 = (inst & constants::FUNCT3_B) as u8;
+
+    let fields = BTypeFields {rs1, rs2, offset};
+
+    match funct3 {
+        constants::funct3::BEQ => Ok(DecodedInst::Beq(fields)),
+        constants::funct3::BNE => Ok(DecodedInst::Bne(fields)),
+        constants::funct3::BLT => Ok(DecodedInst::Blt(fields)),
+        constants::funct3::BGE => Ok(DecodedInst::Bge(fields)),
+        constants::funct3::BLTU => Ok(DecodedInst::Bltu(fields)),
+        constants::funct3::BGEU => Ok(DecodedInst::Bgeu(fields)),
+
+        _ => Err(DecodeFault::InvalidInstruction),
+    }
+}
+
 pub fn decode_jal(inst : u32) -> Result<DecodedInst, DecodeFault> {
     let rd = (inst & constants::RD_MASK) as u8;
     let mut offset = inst & constants::OFFSET_J_19_12; // offset[19:12]
@@ -289,6 +327,7 @@ pub fn decode(inst : u32) -> Result<DecodedInst, DecodeFault> {
         constants::op::SYSTEM => decode_system(inst),
         constants::op::LOAD => decode_load(inst),
         constants::op::STORE => decode_store(inst),
+        constants::op::BRANCH => decode_branch(inst),
 
         _ => Err(DecodeFault::InvalidInstruction)
     }
