@@ -5,6 +5,7 @@ pub mod op {
     pub const FENCE : u8 = 0b0001111; // Kinda special, may not be even group so nvm
     pub const SYSTEM : u8 = 0b1110011;
     pub const LOAD : u8 = 0b0000011;
+    pub const STORE : u8 = 0b0100011;
 
     /* Singular */
     pub const LUI : u8 = 0b0110111;
@@ -49,6 +50,11 @@ pub mod funct3 {
     pub const SRX : u8 = 0b101; // srl + sra
     pub const OR : u8 = 0b110;
     pub const AND : u8 = 0b111;
+
+    /* S-type */
+    pub const SB : u8 = 0b000;
+    pub const SH : u8 = 0b001;
+    pub const SW : u8 = 0b010;
 }
 
 pub mod funct7 {
@@ -69,15 +75,20 @@ pub const RD_MASK : u32 = 0b11111_00000_00;
 
 pub const IMM_U : u32 = 0b11111111111111111111_000000000000; // immediate mask for U-type
 //pub const IMM_I : u32 = 0b111111111111_00000000000000000000; // immediate mask for I-type
+pub const IMM_S1 : u32 = 0b11111_0000000;
+pub const IMM_S2 : u32 = 0b1111111_0000000000000000000000000;
 
 pub const FUNCT3_I : u32 = 0b111_000000000000; // funct3 mask for I-type
 pub const FUNCT3_R : u32 = 0b111_000000000000; // funct3 mask for R-type
+pub const FUNCT3_S : u32 = 0b111_000000000000; // funct3 mask for S-type
 
 pub const RS1_I : u32 = 0b11111_000000000000000; // rs1 mask for I-type
 pub const RS1_R : u32 = 0b11111_000000000000000; // rs1 mask for R-type
+pub const RS1_S : u32 = 0b11111_000000000000000; // rs1 mask for S-type
 
 // I'm aware of duplications, yet still doing it because it's way more clear.
 
 pub const RS2_R : u32 = 0b11111_00000000000000000000;
+pub const RS2_S : u32 = 0b11111_00000000000000000000;
 
 pub const FUNCT7_R : u32 = 0b1111111_0000000000000000000000000;

@@ -21,6 +21,12 @@ pub struct RTypeFields {
     rs2: u8,
 }
 
+pub struct STypeFields {
+    rs1: u8,
+    rs2: u8,
+    imm: u32,
+}
+
 pub enum DecodedInst {
     Lui(UTypeFields),
     Auipc(UTypeFields),
@@ -69,6 +75,10 @@ pub enum DecodedInst {
     Lw(ITypeFields),
     Lbu(ITypeFields),
     Lhu(ITypeFields),
+
+    Sb(STypeFields),
+    Sh(STypeFields),
+    Sw(STypeFields),
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -199,6 +209,25 @@ pub fn decode_imm(inst : u32) -> Result<DecodedInst, DecodeFault> { // Addi, Slt
     }
 }
 
+pub fn decode_store(inst : u32) -> Result<DecodedInst, DecodeFault> {
+    let rs1 = (inst & constants::RS1_S) as u8;
+    let rs2 = (inst & constants::RS2_S) as u8;
+    let imm =
+    ((inst & constants::IMM_S1) >> 7) |
+    ((inst & constants::IMM_S2) >> 25); // TODO: not valid as it is now, Will rework on Signext.
+    let funct3 = (inst & constants::FUNCT3_S) as u8;
+
+    let field = STypeFields {rs1, rs2, imm};
+    
+    match funct3 {
+        constants::funct3::SB => Ok(DecodedInst::Sb(field)),
+        constants::funct3::SH => Ok(DecodedInst::Sh(field)),
+        constants::funct3::SW => Ok(DecodedInst::Sw(field)),
+
+        _ => Err(DecodeFault::InvalidInstruction),
+    }
+}
+
 pub fn decode_load(inst : u32) -> Result<DecodedInst, DecodeFault> {
     let rd = (inst & constants::RD_MASK) as u8;
     let rs1 = (inst & constants::RS1_I) as u8;
@@ -233,6 +262,7 @@ pub fn decode(inst : u32) -> Result<DecodedInst, DecodeFault> {
         constants::op::FENCE => decode_fence(inst),
         constants::op::SYSTEM => decode_system(inst),
         constants::op::LOAD => decode_load(inst),
+        constants::op::STORE => decode_store(inst),
 
         _ => Err(DecodeFault::InvalidInstruction)
     }
