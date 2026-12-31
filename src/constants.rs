@@ -4,6 +4,7 @@ pub mod op {
     pub const OP : u8 = 0b0110011; // Add, Sub, ... (I'm kinda concerned to call this OP but the group itself is called OP)
     pub const FENCE : u8 = 0b0001111; // Kinda special, may not be even group so nvm
     pub const SYSTEM : u8 = 0b1110011;
+    pub const LOAD : u8 = 0b0000011;
 
     /* Singular */
     pub const LUI : u8 = 0b0110111;
@@ -32,6 +33,12 @@ pub mod funct3 {
     pub const EBREAK : u8 = 0b001;
     pub const XRET : u8 = 0b010;
     pub const WFI : u8 = 0b101;
+
+    pub const LB : u8 = 0b000;
+    pub const LH : u8 = 0b001;
+    pub const LW : u8 = 0b010;
+    pub const LBU : u8 = 0b100;
+    pub const LHU : u8 = 0b101;
 
     /* R-type */
     pub const ADDSUB : u8 = 0b000;

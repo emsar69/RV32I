@@ -63,6 +63,12 @@ pub enum DecodedInst {
     Sret(),
     Mret(),
     Sfencevma(RTypeFields),
+
+    Lb(ITypeFields),
+    Lh(ITypeFields),
+    Lw(ITypeFields),
+    Lbu(ITypeFields),
+    Lhu(ITypeFields),
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -193,6 +199,25 @@ pub fn decode_imm(inst : u32) -> Result<DecodedInst, DecodeFault> { // Addi, Slt
     }
 }
 
+pub fn decode_load(inst : u32) -> Result<DecodedInst, DecodeFault> {
+    let rd = (inst & constants::RD_MASK) as u8;
+    let rs1 = (inst & constants::RS1_I) as u8;
+    let imm = (inst as i32 >> 20) as u32;
+    let funct3 = (inst & constants::FUNCT3_I) as u8;
+
+    let fields = ITypeFields {rd, rs1, imm};
+
+    match funct3 {
+        constants::funct3::LB => Ok(DecodedInst::Lb(fields)),
+        constants::funct3::LH => Ok(DecodedInst::Lh(fields)),
+        constants::funct3::LW => Ok(DecodedInst::Lw(fields)),
+        constants::funct3::LBU => Ok(DecodedInst::Lbu(fields)),
+        constants::funct3::LHU => Ok(DecodedInst::Lhu(fields)),
+
+        _ => Err(DecodeFault::InvalidInstruction),        
+    }
+}
+
 pub fn decode(inst : u32) -> Result<DecodedInst, DecodeFault> {
     let opcode = (inst & constants::OPCODE_MASK) as u8;
     let rd = (inst & constants::RD_MASK) as u8;
@@ -207,6 +232,7 @@ pub fn decode(inst : u32) -> Result<DecodedInst, DecodeFault> {
         constants::op::IMM => decode_imm(inst),
         constants::op::FENCE => decode_fence(inst),
         constants::op::SYSTEM => decode_system(inst),
+        constants::op::LOAD => decode_load(inst),
 
         _ => Err(DecodeFault::InvalidInstruction)
     }
