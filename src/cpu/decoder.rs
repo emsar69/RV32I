@@ -27,6 +27,11 @@ pub struct STypeFields {
     imm: u32,
 }
 
+pub struct JTypeFields {
+    rd: u8,
+    offset: u32,
+}
+
 pub enum DecodedInst {
     Lui(UTypeFields),
     Auipc(UTypeFields),
@@ -79,6 +84,9 @@ pub enum DecodedInst {
     Sb(STypeFields),
     Sh(STypeFields),
     Sw(STypeFields),
+
+    Jal(JTypeFields),
+    Jalr(ITypeFields),
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -247,15 +255,33 @@ pub fn decode_load(inst : u32) -> Result<DecodedInst, DecodeFault> {
     }
 }
 
+pub fn decode_jal(inst : u32) -> Result<DecodedInst, DecodeFault> {
+    let rd = (inst & constants::RD_MASK) as u8;
+    let mut offset = inst & constants::OFFSET_J_19_12; // offset[19:12]
+    offset |= (inst & constants::OFFSET_J_10_1) >> 20;// inst[30:21] = offset[10:1]
+    offset |= (inst & constants::OFFSET_J_20) >> 11; // inst[31] = offset[20]
+    offset |= (inst & constants::OFFSET_J_11) >> 9; // inst[20] = offset[11]
+
+    // TODO: SignExt !!!!!
+    // Won't work properly without signext.
+
+    let fields = JTypeFields { rd, offset };
+
+    Ok(DecodedInst::Jal(fields))
+}
+
 pub fn decode(inst : u32) -> Result<DecodedInst, DecodeFault> {
     let opcode = (inst & constants::OPCODE_MASK) as u8;
     let rd = (inst & constants::RD_MASK) as u8;
 
     let u_fields = UTypeFields { rd, imm: inst & constants::IMM_U }; // think abt signext
+    let i_fields = ITypeFields { rd, rs1: (inst & constants::RS1_I) as u8, imm: (inst as i32 >> 20) as u32};
 
     match opcode {
         constants::op::LUI => Ok(DecodedInst::Lui(u_fields)),
         constants::op::AUIPC => Ok(DecodedInst::Auipc(u_fields)),
+        constants::op::JALR => Ok(DecodedInst::Jalr(i_fields)),
+        constants::op::JAL => decode_jal(inst),
 
         constants::op::OP => decode_op(inst),
         constants::op::IMM => decode_imm(inst),

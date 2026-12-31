@@ -10,6 +10,8 @@ pub mod op {
     /* Singular */
     pub const LUI : u8 = 0b0110111;
     pub const AUIPC : u8 = 0b0010111;
+    pub const JAL : u8 = 0b1101111;
+    pub const JALR : u8 = 0b1100111;
 }
 
 pub mod funct3 {
@@ -90,5 +92,10 @@ pub const RS1_S : u32 = 0b11111_000000000000000; // rs1 mask for S-type
 
 pub const RS2_R : u32 = 0b11111_00000000000000000000;
 pub const RS2_S : u32 = 0b11111_00000000000000000000;
+
+pub const OFFSET_J_19_12 : u32 = 0b11111111_000000000000;
+pub const OFFSET_J_10_1 : u32 = 0b1111111111_000000000000000000000;
+pub const OFFSET_J_20 : u32 = 0b1_0000000000000000000000000000000;
+pub const OFFSET_J_11 : u32 = 0b1_00000000000000000000;
 
 pub const FUNCT7_R : u32 = 0b1111111_0000000000000000000000000;
