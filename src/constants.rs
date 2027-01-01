@@ -66,6 +66,16 @@ pub mod funct3 {
     pub const BGE : u8 = 0b101;
     pub const BLTU : u8 = 0b110;
     pub const BGEU : u8 = 0b111;
+
+    /* M-extension */
+    pub const MUL : u8 = 0b000;
+    pub const MULH : u8 = 0b001;
+    pub const MULHSU : u8 = 0b010;
+    pub const MULHU : u8 = 0b011;
+    pub const DIV : u8 = 0b100;
+    pub const DIVU : u8 = 0b101;
+    pub const REM : u8 = 0b110;
+    pub const REMU : u8 = 0b111;
 }
 
 pub mod funct7 {

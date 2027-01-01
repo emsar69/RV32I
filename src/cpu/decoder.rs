@@ -100,6 +100,15 @@ pub enum DecodedInst {
     Bge(BTypeFields),
     Bltu(BTypeFields),
     Bgeu(BTypeFields),
+
+    Mul(RTypeFields),
+    Mulh(RTypeFields),
+    Mulhsu(RTypeFields),
+    Mulhu(RTypeFields),
+    Div(RTypeFields),
+    Divu(RTypeFields),
+    Rem(RTypeFields),
+    Remu(RTypeFields),
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -121,6 +130,21 @@ pub fn decode_op(inst : u32) -> Result<DecodedInst, DecodeFault> { // Add, Sub, 
     let funct7 = (inst & constants::FUNCT7_R) as u8;
     
     let fields = RTypeFields {rd, rs1, rs2};
+
+    if funct7 == 1 { // M extension arithmetics
+        return match funct3 {
+            constants::funct3::MUL => Ok(DecodedInst::Mul(fields)),
+            constants::funct3::MULH => Ok(DecodedInst::Mulh(fields)),
+            constants::funct3::MULHSU => Ok(DecodedInst::Mulhsu(fields)),
+            constants::funct3::MULHU => Ok(DecodedInst::Mulhu(fields)),
+            constants::funct3::DIV => Ok(DecodedInst::Div(fields)),
+            constants::funct3::DIVU => Ok(DecodedInst::Divu(fields)),
+            constants::funct3::REM => Ok(DecodedInst::Rem(fields)),
+            constants::funct3::REMU => Ok(DecodedInst::Remu(fields)),
+
+            _ => Err(DecodeFault::InvalidInstruction),
+        };
+    }
 
     match funct3 {
         constants::funct3::SLL => Ok(DecodedInst::Sll(fields)),
