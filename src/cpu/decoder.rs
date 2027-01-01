@@ -107,6 +107,11 @@ pub enum DecodeFault {
     InvalidInstruction
 }
 
+pub fn signext_32(number : u32, from : u32) -> u32 {
+    let shift = 32-from;
+    (((number << shift) as i32) >> shift) as u32
+}
+
 // opcode = 0b0110011 , uses R-type
 pub fn decode_op(inst : u32) -> Result<DecodedInst, DecodeFault> { // Add, Sub, ...
     let rd = (inst & constants::RD_MASK) as u8;
@@ -146,7 +151,7 @@ pub fn decode_op(inst : u32) -> Result<DecodedInst, DecodeFault> { // Add, Sub, 
 pub fn decode_system(inst : u32) -> Result<DecodedInst, DecodeFault> {
     let rd = (inst & constants::RD_MASK) as u8;
     let rs1 = (inst & constants::RS1_I) as u8;
-    let imm = (inst as i32 >> 20) as u32; // CSR
+    let imm = (inst as i32 >> 20) as u32; // CSR, already does signext.
     let func3 = (inst & constants::FUNCT3_I) as u8;
 
     let fields = ITypeFields{rd, rs1, imm};
@@ -203,7 +208,7 @@ pub fn decode_fence(inst : u32) -> Result<DecodedInst, DecodeFault> {
 pub fn decode_imm(inst : u32) -> Result<DecodedInst, DecodeFault> { // Addi, Slti, ...
     let rd = (inst & constants::RD_MASK) as u8;
     let rs1 = (inst & constants::RS1_I) as u8;
-    let imm = (inst as i32 >> 20) as u32;
+    let imm = (inst as i32 >> 20) as u32; // already does signext.
     let funct3 = (inst & constants::FUNCT3_I) as u8;
 
     let i_fields = ITypeFields{rd, rs1, imm};
@@ -233,9 +238,11 @@ pub fn decode_imm(inst : u32) -> Result<DecodedInst, DecodeFault> { // Addi, Slt
 pub fn decode_store(inst : u32) -> Result<DecodedInst, DecodeFault> {
     let rs1 = (inst & constants::RS1_S) as u8;
     let rs2 = (inst & constants::RS2_S) as u8;
-    let imm =
+    let mut imm =
     ((inst & constants::IMM_S1) >> 7) |
-    ((inst & constants::IMM_S2) >> 25); // TODO: not valid as it is now, Will rework on Signext.
+    ((inst & constants::IMM_S2) >> 25);
+    imm = signext_32(imm, 12);
+
     let funct3 = (inst & constants::FUNCT3_S) as u8;
 
     let field = STypeFields {rs1, rs2, imm};
@@ -252,7 +259,7 @@ pub fn decode_store(inst : u32) -> Result<DecodedInst, DecodeFault> {
 pub fn decode_load(inst : u32) -> Result<DecodedInst, DecodeFault> {
     let rd = (inst & constants::RD_MASK) as u8;
     let rs1 = (inst & constants::RS1_I) as u8;
-    let imm = (inst as i32 >> 20) as u32;
+    let imm = (inst as i32 >> 20) as u32; // already does signext.
     let funct3 = (inst & constants::FUNCT3_I) as u8;
 
     let fields = ITypeFields {rd, rs1, imm};
@@ -271,11 +278,12 @@ pub fn decode_load(inst : u32) -> Result<DecodedInst, DecodeFault> {
 pub fn decode_branch(inst : u32) -> Result<DecodedInst, DecodeFault> {
     let rs1 = (inst & constants::RS1_B) as u8;
     let rs2 = (inst & constants::RS2_B) as u8;
-    let offset =
+    let mut offset =
         (inst & constants::OFFSET_B_10_5) >> 20 |   // inst[30:25] = offset[10:5]
         (inst & constants::OFFSET_B_4_1) >> 7 |     // inst[11:8] = offset[4:1]
         (inst & constants::OFFSET_B_12) >> 19 |     // inst[31] = offset[12]
         (inst & constants::OFFSET_B_11) << 4;       // inst[7] = offset[11]
+    offset = signext_32(offset, 13);
 
     let funct3 = (inst & constants::FUNCT3_B) as u8;
 
@@ -299,9 +307,7 @@ pub fn decode_jal(inst : u32) -> Result<DecodedInst, DecodeFault> {
     offset |= (inst & constants::OFFSET_J_10_1) >> 20;// inst[30:21] = offset[10:1]
     offset |= (inst & constants::OFFSET_J_20) >> 11; // inst[31] = offset[20]
     offset |= (inst & constants::OFFSET_J_11) >> 9; // inst[20] = offset[11]
-
-    // TODO: SignExt !!!!!
-    // Won't work properly without signext.
+    offset = signext_32(offset, 21);
 
     let fields = JTypeFields { rd, offset };
 
@@ -312,8 +318,8 @@ pub fn decode(inst : u32) -> Result<DecodedInst, DecodeFault> {
     let opcode = (inst & constants::OPCODE_MASK) as u8;
     let rd = (inst & constants::RD_MASK) as u8;
 
-    let u_fields = UTypeFields { rd, imm: inst & constants::IMM_U }; // think abt signext
-    let i_fields = ITypeFields { rd, rs1: (inst & constants::RS1_I) as u8, imm: (inst as i32 >> 20) as u32};
+    let u_fields = UTypeFields { rd, imm: inst & constants::IMM_U }; // signext not needed since they're already 32bits.
+    let i_fields = ITypeFields { rd, rs1: (inst & constants::RS1_I) as u8, imm: (inst as i32 >> 20) as u32}; // already does signext.
 
     match opcode {
         constants::op::LUI => Ok(DecodedInst::Lui(u_fields)),
